@@ -11,15 +11,6 @@
 ## پیش‌نیازها
 
 - Python  3.11.9
-
-## دریافت و آماده‌سازی پروژه
-
-در PowerShell وارد ریشهٔ پروژه شوید:
-
-```powershell
-cd C:\dev\workspace\python\software_engineer_arak
-```
-
 ## ایجاد محیط مجازی
 
 در Windows PowerShell:
