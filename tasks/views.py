@@ -318,12 +318,12 @@ def validate_task_values(data, *, user, partial=False, current_task=None):
 
 
 def get_owned_task(task_id, user):
+    # Scope the lookup to the authenticated owner. Returning the same 404
+    # response for missing and foreign tasks avoids disclosing task existence.
     try:
-        task = TaskEntity.objects.get(task_id=task_id)
+        task = TaskEntity.objects.get(task_id=task_id, user=user)
     except TaskEntity.DoesNotExist:
         return None, error("کار درخواستی پیدا نشد", 404)
-    if task.user_id != user.user_id:
-        return None, error("دسترسی به این کار مجاز نیست", 403)
     return task, None
 
 

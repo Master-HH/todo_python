@@ -182,7 +182,8 @@ class ApiTests(TestCase):
         denied = self.client.patch(
             f"/api/tasks/{created['taskId']}/", {"title": "سرقت"}, format="json", **self.authorization(other_token)
         )
-        self.assertEqual(denied.status_code, 403)
+        # Foreign and nonexistent task IDs intentionally share the same 404 response.
+        self.assertEqual(denied.status_code, 404)
         self.assertEqual(self.client.patch("/api/tasks/99999/", {"title": "x"}, format="json", **self.authorization(token)).status_code, 404)
 
     def test_task_update_allows_own_title_but_rejects_another_duplicate(self):
@@ -243,3 +244,36 @@ class ApiTests(TestCase):
             self.client.post("/api/auth/login/", {"username": "userone", "password": "newsecret12"}, format="json").status_code,
             200,
         )
+
+
+    def test_task_title_boundary_values(self):
+        token = self.token_for()
+        response = self.create_task(token, "a" * 255)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.create_task(token, "b" * 256).status_code, 400)
+
+    def test_task_rejects_blank_title_and_overlong_description(self):
+        token = self.token_for()
+        blank = self.create_task(token, "   ")
+        self.assertEqual(blank.status_code, 400)
+        too_long = self.create_task(token, "شرح طولانی", "x" * 5001)
+        self.assertEqual(too_long.status_code, 400)
+
+    def test_task_status_rejects_non_boolean_values(self):
+        token = self.token_for()
+        task = self.create_task(token, "وضعیت معتبر").data["result"]
+        for invalid_status in ("true", 1, None):
+            with self.subTest(status=invalid_status):
+                response = self.client.patch(
+                    f"/api/tasks/{task['taskId']}/status/",
+                    {"status": invalid_status}, format="json", **self.authorization(token)
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_task_data_persists_after_database_refresh(self):
+        token = self.token_for()
+        created = self.create_task(token, "ماندگاری", "اطلاعات پایدار").data["result"]
+        stored = TaskEntity.objects.get(task_id=created["taskId"])
+        stored.refresh_from_db()
+        self.assertEqual(stored.title, "ماندگاری")
+        self.assertEqual(stored.description, "اطلاعات پایدار")

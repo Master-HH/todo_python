@@ -12,14 +12,13 @@ SECURITY_QUESTIONS = (
 
 class UserEntity(models.Model):
     user_id = models.BigAutoField(primary_key=True, db_column="userId")
-    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)#آیدی شناسایی برای توکن
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     username = models.CharField(max_length=150, unique=True)
     password = models.CharField(max_length=128)
     date_of_birth = models.DateField(null=True, blank=True)
-    #سوالات امنیتی که بین SECURITY_QUESTIONS انتخاب میشه
     security_question = models.CharField(max_length=32, choices=SECURITY_QUESTIONS, null=True, blank=True)
-    security_answer = models.CharField(max_length=128, null=True, blank=True)#پاسخ سوال امنیتی
-    token_version = models.PositiveIntegerField(default=0)#ورژن توکن
+    security_answer = models.CharField(max_length=128, null=True, blank=True)
+    token_version = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "user_entity"
@@ -37,7 +36,7 @@ class TaskEntity(models.Model):
     user = models.ForeignKey(UserEntity, on_delete=models.CASCADE, db_column="userId", related_name="tasks")
     title = models.CharField(max_length=255)
     description = models.TextField(null=True, blank=True)
-    status = models.BooleanField(default=False)#وضعیت انجام شدن یا نشدن
+    status = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_column="CreatedAt")
 
     class Meta:
@@ -54,10 +53,10 @@ class TaskEntity(models.Model):
 class RecoveryAttempt(models.Model):
     """Persistent, privacy-preserving throttle state for password recovery checks."""
 
-    fingerprint = models.CharField(max_length=64, unique=True)#اطلاعات مثل ip
-    failed_attempts = models.PositiveSmallIntegerField(default=0)#تعداد تلاش اشتباه
-    window_started_at = models.DateTimeField(auto_now_add=True)#بازه بررسی و اولین اشتباه
-    locked_until = models.DateTimeField(null=True, blank=True)#مدت قفل شدن حساب
+    fingerprint = models.CharField(max_length=64, unique=True)
+    failed_attempts = models.PositiveSmallIntegerField(default=0)
+    window_started_at = models.DateTimeField(auto_now_add=True)
+    locked_until = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "recovery_attempt"
