@@ -192,13 +192,16 @@ function resolveDateOfBirth(inputId, hiddenId) {
   return $(`#${hiddenId}`).value || syncBirthDate(inputId, hiddenId)
 }
 
+const priorityLabels = { low: "کم", medium: "متوسط", high: "زیاد" }
+
 function renderTasks() {
   $("#empty-state").classList.toggle("hidden", state.tasks.length > 0)
   $("#task-list").innerHTML = state.tasks.map((task) => {
     const statusText = task.status ? "انجام‌شده" : "ناتمام"
     const createdAt = new Date(task.createdAt).toLocaleDateString("fa-IR")
     const actions = `<button data-action="edit" data-task-id="${task.taskId}" type="button" class="min-h-11 rounded-xl border border-teal-200 px-3 py-2 text-sm font-bold text-brand hover:bg-teal-50 focus:outline-none focus:ring-4 focus:ring-teal-100">ویرایش</button><button data-action="delete" data-task-id="${task.taskId}" type="button" class="min-h-11 rounded-xl border border-red-200 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100">حذف</button>`
-    return `<article class="task-enter rounded-2xl border border-teal-100 bg-white p-4 transition hover:border-teal-300"><div class="flex flex-wrap items-start justify-between gap-4"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h3 class="break-words text-base font-black ${task.status ? "text-slate-500 line-through" : ""}">${escapeHtml(task.title)}</h3><span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500">شناسه ${task.taskId}</span><span class="rounded-md ${task.status ? "bg-teal-100 text-teal-900" : "bg-amber-100 text-amber-900"} px-2 py-0.5 text-xs font-bold">${statusText}</span></div>${task.description ? `<p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">${escapeHtml(task.description)}</p>` : ""}<p class="mt-3 text-xs text-slate-500">ایجاد: ${createdAt}</p></div><label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700"><input class="task-status h-5 w-5 accent-teal-700" data-task-id="${task.taskId}" type="checkbox" ${task.status ? "checked" : ""} /><span>انجام شد</span></label></div><div class="mt-4 flex flex-wrap gap-2">${actions}</div></article>`
+    return `<article class="task-enter rounded-2xl border border-teal-100 bg-white p-4 transition hover:border-teal-300"><div class="flex flex-wrap items-start justify-between gap-4"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h3 class="break-words text-base font-black ${task.status ? "text-slate-500 line-through" : ""}">${escapeHtml(task.title)}</h3><span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500">شناسه ${task.taskId}</span><span class="rounded-md ${task.status ? "bg-teal-100 text-teal-900" : "bg-amber-100 text-amber-900"} px-2 py-0.5 text-xs font-bold">${statusText}</span>
+      <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">اولویت: ${priorityLabels[task.priority]}</span></div>${task.description ? `<p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">${escapeHtml(task.description)}</p>` : ""}<p class="mt-3 text-xs text-slate-500">ایجاد: ${createdAt}</p></div><label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700"><input class="task-status h-5 w-5 accent-teal-700" data-task-id="${task.taskId}" type="checkbox" ${task.status ? "checked" : ""} /><span>انجام شد</span></label></div><div class="mt-4 flex flex-wrap gap-2">${actions}</div></article>`
   }).join("")
 }
 
@@ -332,11 +335,12 @@ async function createTask() {
   const button = $("#task-submit")
   const title = $("#task-title").value.trim()
   const description = $("#task-description").value.trim()
+  const priority = $("#task-priority").value
   if (!title) return setError("#task-error", "عنوان کار نمی‌تواند خالی باشد.")
   setError("#task-error")
   setButtonLoading(button, true, "افزودن کار")
   try {
-    await api("tasks/", { method: "POST", body: JSON.stringify({ title, description: description || null }) })
+    await api("tasks/", { method: "POST", body: JSON.stringify({ title, description: description || null, priority }) })
     $("#task-form").reset()
     await loadTasks()
     showToast("کار جدید با موفقیت اضافه شد.")
@@ -352,6 +356,7 @@ function openEditDialog(taskId) {
   if (!task) return
   state.editTaskId = taskId
   $("#edit-task-title").value = task.title
+  $("#edit-task-priority").value = task.priority
   $("#edit-task-description").value = task.description || ""
   setError("#edit-task-error")
   $("#edit-dialog").showModal()
@@ -362,11 +367,12 @@ async function updateTask() {
   const button = $("#edit-task-submit")
   const title = $("#edit-task-title").value.trim()
   const description = $("#edit-task-description").value.trim()
+  const priority = $("#edit-task-priority").value
   if (!title) return setError("#edit-task-error", "عنوان کار نمی‌تواند خالی باشد.")
   setError("#edit-task-error")
   setButtonLoading(button, true, "ذخیرهٔ تغییرات")
   try {
-    await api(`tasks/${state.editTaskId}/`, { method: "PATCH", body: JSON.stringify({ title, description: description || null }) })
+    await api(`tasks/${state.editTaskId}/`, { method: "PATCH", body: JSON.stringify({ title, description: description || null, priority }) })
     closeDialog("#edit-dialog")
     await loadTasks()
     showToast("تغییرات کار ذخیره شد.")
