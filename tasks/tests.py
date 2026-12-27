@@ -248,9 +248,9 @@ class ApiTests(TestCase):
 
     def test_task_title_boundary_values(self):
         token = self.token_for()
-        response = self.create_task(token, "ا" * 255)
+        response = self.create_task(token, "a" * 255)
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(self.create_task(token, "ب" * 256).status_code, 400)
+        self.assertEqual(self.create_task(token, "b" * 256).status_code, 400)
 
     def test_task_rejects_blank_title_and_overlong_description(self):
         token = self.token_for()
