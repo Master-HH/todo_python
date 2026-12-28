@@ -14,5 +14,6 @@ def task_data(task: TaskEntity):
         "title": task.title,
         "description": task.description,
         "status": task.status,
+        "priority": task.priority,
         "createdAt": task.created_at.isoformat().replace("+00:00", "Z"),
     }

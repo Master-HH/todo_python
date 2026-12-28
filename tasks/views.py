@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import IntegrityError, transaction
+from django.db.models import Case, Value, When
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework.decorators import api_view
@@ -12,7 +13,7 @@ from .authentication import jwt_required
 from .exceptions import error
 from .jalali import gregorian_to_jalali
 from .jwt import create_recovery_token, create_token, decode_token
-from .models import RecoveryAttempt, SECURITY_QUESTIONS, TaskEntity, UserEntity
+from .models import RecoveryAttempt, SECURITY_QUESTIONS, TaskEntity, TaskPriority, UserEntity
 from .serializers import task_data, user_data
 
 
@@ -312,6 +313,10 @@ def validate_task_values(data, *, user, partial=False, current_task=None):
         values["description"] = description.strip() if isinstance(description, str) else None
     elif not partial:
         values["description"] = None
+    if "priority" in data:
+        if data["priority"] not in TaskPriority.values:
+            return None, "اولویت باید کم، متوسط یا زیاد باشد"
+        values["priority"] = data["priority"]
     if not values:
         return None, "حداقل یکی از فیلدهای قابل ویرایش را وارد کنید"
     return values, None
@@ -332,7 +337,12 @@ def task_queryset(request):
     search = request.query_params.get("search", "").strip()
     if search:
         queryset = queryset.filter(title__icontains=search)
-    return queryset, None
+    priority_order = Case(
+        When(priority=TaskPriority.HIGH, then=Value(0)),
+        When(priority=TaskPriority.MEDIUM, then=Value(1)),
+        default=Value(2),
+    )
+    return queryset.order_by(priority_order, "status", "-created_at", "-pk"), None
 
 
 @api_view(["GET", "POST"])

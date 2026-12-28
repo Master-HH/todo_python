@@ -31,12 +31,19 @@ class UserEntity(models.Model):
         return bool(self.date_of_birth and self.security_question and self.security_answer)
 
 
+class TaskPriority(models.TextChoices):
+    LOW = "low", "کم"
+    MEDIUM = "medium", "متوسط"
+    HIGH = "high", "زیاد"
+
+
 class TaskEntity(models.Model):
     task_id = models.BigAutoField(primary_key=True, db_column="taskId")
     user = models.ForeignKey(UserEntity, on_delete=models.CASCADE, db_column="userId", related_name="tasks")
     title = models.CharField(max_length=255)
     description = models.TextField(null=True, blank=True)
     status = models.BooleanField(default=False)
+    priority = models.CharField(max_length=6, choices=TaskPriority.choices, default=TaskPriority.MEDIUM)
     created_at = models.DateTimeField(auto_now_add=True, db_column="CreatedAt")
 
     class Meta:
@@ -44,6 +51,7 @@ class TaskEntity(models.Model):
         ordering = ["status", "-created_at"]
         constraints = [
             models.UniqueConstraint(fields=["user", "title"], name="unique_task_title_per_user"),
+            models.CheckConstraint(condition=models.Q(priority__in=TaskPriority.values), name="valid_task_priority"),
         ]
 
     def __str__(self):
